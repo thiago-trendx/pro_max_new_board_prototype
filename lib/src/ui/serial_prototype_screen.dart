@@ -61,7 +61,7 @@ class _SerialScreenState extends State<SerialPrototypeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pro Max New Board Prototype'),
+        title: const Text('RT201-RM6T6_protocol'),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
