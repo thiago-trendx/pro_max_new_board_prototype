@@ -57,11 +57,14 @@ class _SerialScreenState extends State<SerialPrototypeScreen> {
     }
   }
 
+  bool get hasControlPort => goperPorts.any((p) =>
+      p.portType == PortType.proMax || p.portType == PortType.newBoard);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('RT201-RM6T6_protocol'),
+        title: const Text('RT201-RM6T6_protocol v02'),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -114,6 +117,12 @@ class _SerialScreenState extends State<SerialPrototypeScreen> {
                         ),
                       ),
                       const Divider(),
+                      if (!hasControlPort)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 20),
+                          child: Text('No control panel port detected.'),
+                        ),
+                      if (hasControlPort) ...[
                       Column(
                         children: List.generate(
                           goperPorts.length,
@@ -168,7 +177,8 @@ class _SerialScreenState extends State<SerialPrototypeScreen> {
                             },
                           ),
                         ],
-                      )
+                      ),
+                      ],
                     ],
                   ),
                 ),

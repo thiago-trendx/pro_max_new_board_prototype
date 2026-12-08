@@ -20,7 +20,6 @@ class ProMaxDetailsScreen extends StatefulWidget {
 
 class _PortDetailsScreenState extends State<ProMaxDetailsScreen> {
   String? response;
-  String? lastCommandSent;
   late final SerialPort port;
   StreamSubscription<Uint8List>? subscription;
 
@@ -34,6 +33,8 @@ class _PortDetailsScreenState extends State<ProMaxDetailsScreen> {
       onInactive: () => port.close(),
       onResume: () => port.openReadWrite(),
     );
+
+    _initializePort();
   }
 
   @override
@@ -96,17 +97,12 @@ class _PortDetailsScreenState extends State<ProMaxDetailsScreen> {
                 ),
                 const SizedBox(width: 30),
                 ElevatedButton(
-                  onPressed: () {
-                    if (TreadmillValues.instance.speed.value == 0) {
-                      TreadmillValues.instance.setSpeed(1);
-                    }
-                    _reservedCommand(TreadmillCommands.initialize);
-                  },
+                  onPressed: _start,
                   child: const Text('START'),
                 ),
                 const SizedBox(width: 30),
                 ElevatedButton(
-                  onPressed: () => _reservedCommand(TreadmillCommands.stop0x00),
+                  onPressed: _stop,
                   child: const Text('STOP'),
                 ),
                 const SizedBox(width: 30),
@@ -263,10 +259,13 @@ class _PortDetailsScreenState extends State<ProMaxDetailsScreen> {
                       style: TextStyle(
                           fontWeight: FontWeight.bold, fontSize: 18),
                     ),
-                    Text(
-                      lastCommandSent ?? '',
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 18),
+                    ValueListenableBuilder<String>(
+                      valueListenable: TreadmillValues.instance.lastCommandSent,
+                      builder: (context, lastCommand, _) => Text(
+                        lastCommand,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 18),
+                      ),
                     ),
                   ],
                 ),
@@ -294,10 +293,29 @@ class _PortDetailsScreenState extends State<ProMaxDetailsScreen> {
     );
   }
 
+  // envia o START e, se a esteira estiver parada, já envia a velocidade 01
+  Future<void> _start() async {
+    final bool isStopped = TreadmillValues.instance.speed.value == 0;
+    await _reservedCommand(TreadmillCommands.initialize);
+    if (isStopped) {
+      // pequena pausa para o inversor processar o START antes do próximo comando
+      await Future.delayed(const Duration(milliseconds: 200));
+      await RM6T6Protocol.sendCommand(
+          value: 1, commandType: WriteCommandType.speed);
+    }
+  }
+
+  // envia o STOP e zera a velocidade exibida
+  Future<void> _stop() async {
+    await _reservedCommand(TreadmillCommands.stop0x00);
+    TreadmillValues.instance.setSpeed(0);
+  }
+
   Future<void> _reservedCommand(command) async {
+    // garante que a porta esteja aberta caso tenha sido fechada (ex.: app inativo)
+    _initializePort();
     port.write(Uint8List.fromList(command));
-    setState(() {
-      lastCommandSent = command.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ');
-    });
+    TreadmillValues.instance.setLastCommandSent(
+        command.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' '));
   }
 }

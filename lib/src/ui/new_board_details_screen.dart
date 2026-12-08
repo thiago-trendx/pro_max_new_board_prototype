@@ -35,6 +35,8 @@ class _PortDetailsScreenState extends State<NewBoardDetailsWidget> {
       onInactive: () => port.close(),
       onResume: () => port.openReadWrite(),
     );
+
+    _initializePort();
   }
 
   @override
